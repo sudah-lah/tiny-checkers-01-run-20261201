@@ -1,5 +1,5 @@
-import os,json,random,urllib.request as u
-D=((-1,-1),(-1,1),(1,-1),(1,1));CB=[0,2,4,6,6,4,2,0];R=tuple(i//4 for i in range(32));F=tuple(2*(i%4)+(i//4&1)for i in range(32));N=[0];T={};CAP=20000
+import os,json,urllib.request as u
+D=((-1,-1),(-1,1),(1,-1),(1,1));CB=[0,2,4,6,6,4,2,0];R=tuple(i//4 for i in range(32));F=tuple(2*(i%4)+(i//4&1)for i in range(32));N=[0];T={};H={};CAP=20000
 def nm(i):return chr(97+F[i])+str(R[i]+1)
 def jp(b,i,p,s,pa,cp,vl,out):
  r=R[i];f=F[i];k=abs(p)==2;fd=0
@@ -34,14 +34,14 @@ def gn(b,s):
       c=b[:];c[i]=0;cr=abs(p)==1 and r2 in(0,7);c[j]=(2 if p>0 else -2) if cr else p;M.append((nm(i)+nm(j),c,0,1 if cr else 0))
  return M
 def ev(b,s):
- t=0
+ t=0;n=0
  for i,p in enumerate(b):
   if p:
-   r=R[i];f=F[i]
+   n+=1;r=R[i];f=F[i]
    if abs(p)==1:v=100+(r if p>0 else 7-r)*7+CB[f]+(10 if(p>0 and r==0)or(p<0 and r==7)else 0)
    else:v=175+CB[f]*2+(3-abs(r-3))*2
    t+=v if p>0 else -v
- return t*s
+ return(t+t*(24-n)//96)*s
 class E(Exception):pass
 def qs(b,s,a,be,pl):
  N[0]+=1
@@ -70,18 +70,17 @@ def sr(b,s,d,a,be):
  if d<=0:return qs(b,s,a,be,0)
  ms=gn(b,s)
  if not ms:return -10000-d
- ms.sort(key=lambda m:(-m[2],-m[3]))
+ ms.sort(key=lambda m:(-m[2],-m[3],-H.get(m[0],0)))
  if bm:
   ms.sort(key=lambda m:m[0]!=bm)
- bs=-99999;fl=2
+ bs=-99999;oa=a
  for m in ms:
   v=-sr(m[1],-s,d-1,-be,-a)
   if v>bs:bs=v;bm=m[0]
   if bs>a:a=bs
-  if a>=be:fl=1;break
- else:fl=0
- if bs<=a and fl!=1:fl=0
- T[k]=(d,bs,1 if a>=be else(2 if bs<=a else 0),bm)
+  if a>=be:
+   H[m[0]]=H.get(m[0],0)+d*d;break
+ if len(T)<200000:T[k]=(d,bs,1 if bs>=be else(2 if bs<=oa else 0),bm)
  return bs
 def ap(b,mv):
  sq=[mv[i:i+2]for i in range(0,len(mv),2)];c=b[:];f0=ord(sq[0][0])-97;r0=int(sq[0][1])-1;i0=r0*4+f0//2;p=c[i0];c[i0]=0
@@ -91,10 +90,10 @@ def ap(b,mv):
  f1=ord(sq[-1][0])-97;r1=int(sq[-1][1])-1;j1=r1*4+f1//2;c[j1]=(2 if p>0 else -2)if abs(p)==1 and r1 in(0,7)else p
  return c
 def rt(b,s,ms):
- global CAP;ch=[(m,ap(b,m))for m in ms];best=ch[0][0];n=sum(1 for x in b if x);CAP=20000 if n>19 else 30000 if n>13 else 50000;N[0]=0;T.clear()
+ global CAP;ch=[(m,ap(b,m))for m in ms];best=ch[0][0];n=sum(1 for x in b if x);CAP=12000 if n>19 else 18000 if n>13 else 30000;N[0]=0
  for d in range(1,10):
   try:
-   bs=-99999;bb=best;a=-99999
+   ch.sort(key=lambda x:x[0]!=best);bs=-99999;bb=best;a=-99999
    for m,c in ch:
     v=-sr(c,-s,d-1,-99999,-a)
     if v>bs:bs=v;bb=m
@@ -102,7 +101,7 @@ def rt(b,s,ms):
    best=bb
   except E:break
  return best
-U=os.environ.get('MAKEFUN_ENV_URL','');S=os.environ.get('MAKEFUN_TRIAL_SEED','1')
+U=os.environ.get('MAKEFUN_ENV_URL','')
 def ps(p,o):
  q=u.Request(U+p,data=json.dumps(o).encode(),headers={'Content-Type':'application/json'});return json.load(u.urlopen(q,timeout=9))
 M={'b':1,'B':2,'w':-1,'W':-2,'.':0}
